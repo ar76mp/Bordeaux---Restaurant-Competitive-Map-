@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bordeaux · Competitive Landscape · Restaurant Market Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:        #08090d;
+  --surface:   #10121a;
+  --surface2:  #181c28;
+  --surface3:  #1f2436;
+  --border:    #272d42;
+  --border2:   #323a55;
+  --gold:      #bfa060;
+  --gold-l:    #d4b97a;
+  --gold-ll:   #ead49a;
+  --text:      #e8eaf2;
+  --text2:     #9aa0b8;
+  --text3:     #606880;
+  --GASTRO:    #e8a050;
+  --BISTRO:    #5f9cf5;
+  --BRASSERIE: #3ecfa4;
+  --SALON:     #b07fe8;
+  --GREEN:     #3ecfa4;
+  --RED:       #e85465;
+  --ORANGE:    #f0943a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+.hdr{
+  position:sticky;top:0;z-index:2000;
+  background:rgba(8,9,13,.96);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  height:64px;display:flex;align-items:center;padding:0 32px;gap:20px;
+}
+.hdr-logo{
+  width:40px;height:40px;border-radius:9px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--gold) 0%,#7a5820 100%);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Cormorant Garamond',serif;font-size:14px;font-weight:700;color:#fff;text-align:center;line-height:1.2;
+}
+.hdr-titles{flex:1}
+.hdr-main{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;letter-spacing:.03em}
+.hdr-main span{color:var(--gold-l)}
+.hdr-sub{font-size:11px;color:var(--text3);margin-top:1px;letter-spacing:.04em;text-transform:uppercase}
+.hdr-pills{display:flex;gap:8px;align-items:center}
+.pill{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:20px;border:1px solid rgba(191,160,96,.3);background:rgba(191,160,96,.08);color:var(--gold-l)}
+.pill.live{border-color:rgba(62,207,164,.3);background:rgba(62,207,164,.08);color:#3ecfa4}
+
+.tabs{background:var(--surface);border-bottom:1px solid var(--border);padding:0 32px;display:flex;gap:2px;overflow-x:auto}
+.tab{font-size:12px;font-weight:500;color:var(--text3);padding:14px 20px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;transition:all .2s;background:none;border-top:none;border-left:none;border-right:none;font-family:inherit}
+.tab:hover{color:var(--text2)}
+.tab.active{color:var(--gold-l);border-bottom-color:var(--gold)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+.main{padding:28px 32px;max-width:1700px;margin:0 auto}
+.section-title{font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:600;color:var(--gold-ll);margin:28px 0 16px;display:flex;align-items:center;gap:12px}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:24px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;cursor:default}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,0,0,.4)}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--kc,var(--gold));border-radius:12px 12px 0 0}
+.kpi-ico{font-size:18px;margin-bottom:8px}
+.kpi-val{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;line-height:1;color:var(--text)}
+.kpi-val sup{font-size:13px;color:var(--text2);font-family:'Inter',sans-serif}
+.kpi-lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-top:5px}
+.kpi-note{font-size:10px;margin-top:3px}
+.kpi-note.up{color:var(--GREEN)}
+.kpi-note.warn{color:var(--ORANGE)}
+.kpi-note.muted{color:var(--text3)}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:18px}
+.g12{display:grid;grid-template-columns:1.35fr .65fr;gap:18px;margin-bottom:18px}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;transition:box-shadow .2s}
+.card:hover{box-shadow:0 4px 24px rgba(0,0,0,.3)}
+.card-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.card-title{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em}
+.badge{font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(95,156,245,.1);color:var(--BISTRO);border:1px solid rgba(95,156,245,.2);text-transform:uppercase;letter-spacing:.04em}
+.badge.gold{background:rgba(191,160,96,.1);color:var(--gold-l);border-color:rgba(191,160,96,.2)}
+.badge.green{background:rgba(62,207,164,.1);color:var(--GREEN);border-color:rgba(62,207,164,.2)}
+
+#map{height:440px;border-radius:10px;overflow:hidden}
+canvas{max-height:320px}
+
+.tbl-wrap{max-height:440px;overflow-y:auto}
+.tbl-wrap::-webkit-scrollbar{width:4px}
+.tbl-wrap::-webkit-scrollbar-track{background:transparent}
+.tbl-wrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+thead th{position:sticky;top:0;z-index:10;background:var(--surface2);padding:9px 10px;text-align:left;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border)}
+tbody td{padding:8px 10px;border-bottom:1px solid rgba(39,45,66,.5);vertical-align:middle}
+tbody tr:hover td{background:rgba(255,255,255,.02)}
+
+.gp{display:inline-block;padding:2px 8px;border-radius:8px;font-size:10px;font-weight:600;white-space:nowrap}
+.gp-gastro{background:rgba(232,160,80,.15);color:var(--GASTRO)}
+.gp-bistro{background:rgba(95,156,245,.15);color:var(--BISTRO)}
+.gp-brasserie{background:rgba(62,207,164,.15);color:var(--BRASSERIE)}
+.gp-salon{background:rgba(176,127,232,.15);color:var(--SALON)}
+
+.ibar-wrap{display:flex;align-items:center;gap:6px}
+.ibar-bg{flex:1;height:5px;border-radius:3px;background:var(--border);max-width:90px}
+.ibar-fill{height:100%;border-radius:3px}
+
+.occ-list{display:flex;flex-direction:column;gap:8px}
+.occ-row{display:flex;align-items:center;gap:10px;font-size:11px}
+.occ-name{width:170px;flex-shrink:0;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.occ-track{flex:1;height:10px;border-radius:5px;background:var(--border);overflow:hidden}
+.occ-fill{height:100%;border-radius:5px}
+.occ-val{width:38px;text-align:right;font-weight:600;font-size:11px;flex-shrink:0}
+
+.leg{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
+.leg-i{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3)}
+.leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+.leaflet-popup-content-wrapper{background:var(--surface2)!important;border:1px solid var(--border2)!important;color:var(--text)!important;border-radius:12px!important;box-shadow:0 12px 40px rgba(0,0,0,.6)!important}
+.leaflet-popup-tip{background:var(--surface2)!important}
+.pop-t{font-weight:700;font-size:13px;margin-bottom:6px}
+.pop-r{font-size:11px;color:var(--text2);margin:3px 0}
+.pop-r strong{color:var(--text)}
+.pop-mkt{font-size:13px;font-weight:700;margin-top:6px}
+
+footer{text-align:center;padding:24px;font-size:10px;color:var(--text3);border-top:1px solid var(--border);margin-top:8px;letter-spacing:.04em;text-transform:uppercase}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-logo">BDX<br>MKT</div>
+  <div class="hdr-titles">
+    <div class="hdr-main"><span>Bordeaux</span> · Competitive Landscape · Restaurant Market Analysis</div>
+    <div class="hdr-sub">Golden Triangle · 21 establishments · Total market revenue: €48.9M</div>
+  </div>
+  <div class="hdr-pills">
+    <span class="pill live">● Field data 2025</span>
+    <span class="pill">Confidential</span>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" onclick="switchTab('overview',this)">📊 Overview</button>
+  <button class="tab" onclick="switchTab('market',this)">💶 Market &amp; Revenue</button>
+  <button class="tab" onclick="switchTab('supply',this)">🍽 Supply &amp; Capacity</button>
+  <button class="tab" onclick="switchTab('customers',this)">👥 Customer Profiles</button>
+</nav>
+
+<!-- ══ TAB 1 · OVERVIEW ══ -->
+<div id="overview" class="tab-panel active">
+<div class="main">
+
+  <div class="kpis">
+    <div class="kpi" style="--kc:var(--gold)">
+      <div class="kpi-ico">🏛️</div>
+      <div class="kpi-val">21</div>
+      <div class="kpi-lbl">Establishments analysed</div>
+      <div class="kpi-note muted">Golden Triangle area</div>
+    </div>
+    <div class="kpi" style="--kc:var(--GREEN)">
+      <div class="kpi-ico">💶</div>
+      <div class="kpi-val">48.9<sup>M€</sup></div>
+      <div class="kpi-lbl">Total market revenue</div>
+      <div class="kpi-note up">↑ Dynamic market</div>
+    </div>
+    <div class="kpi" style="--kc:var(--GASTRO)">
+      <div class="kpi-ico">🏆</div>
+      <div class="kpi-val">16.75<sup>%</sup></div>
+      <div class="kpi-lbl">Largest market share</div>
+      <div class="kpi-note muted">L'Entrecôte · €8.19M</div>
+    </div>
+    <div class="kpi" style="--kc:var(--BISTRO)">
+      <div class="kpi-ico">💺</div>
+      <div class="kpi-val">69</div>
+      <div class="kpi-lbl">Avg. covers / venue</div>
+      <div class="kpi-note muted">Min 20 · Max 180</div>
+    </div>
+    <div class="kpi" style="--kc:var(--SALON)">
+      <div class="kpi-ico">📈</div>
+      <div class="kpi-val">87<sup>%</sup></div>
+      <div class="kpi-lbl">Avg. occupancy rate</div>
+      <div class="kpi-note up">↑ Supply under pressure</div>
+    </div>
+  </div>
+
+  <div class="section-title">📍 Competitor Map</div>
+  <div class="g12">
+    <div class="card" style="padding:14px">
+      <div class="card-hd">
+        <span class="card-title">Location · Bordeaux City Centre</span>
+        <span class="badge gold">Interactive map</span>
+      </div>
+      <div id="map"></div>
+      <div class="leg">
+        <div class="leg-i"><div class="leg-dot" style="background:var(--GASTRO)"></div>Fine Dining</div>
+        <div class="leg-i"><div class="leg-dot" style="background:var(--BISTRO)"></div>Bistronomic</div>
+        <div class="leg-i"><div class="leg-dot" style="background:var(--BRASSERIE)"></div>Brasserie</div>
+        <div class="leg-i"><div class="leg-dot" style="background:var(--SALON)"></div>Tea Room</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="card-title">Breakdown by segment</span></div>
+      <canvas id="donutGamme" style="max-height:220px"></canvas>
+      <div style="margin-top:14px;display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border)">
+          <span style="color:var(--GASTRO)">● Fine Dining</span><strong>6</strong><span style="color:var(--text3)">28%</span><span style="color:var(--text2)">€11.4M</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border)">
+          <span style="color:var(--BISTRO)">● Bistronomic</span><strong>4</strong><span style="color:var(--text3)">19%</span><span style="color:var(--text2)">€9.3M</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border)">
+          <span style="color:var(--BRASSERIE)">● Brasserie</span><strong>9</strong><span style="color:var(--text3)">43%</span><span style="color:var(--text2)">€24.7M</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:5px 0">
+          <span style="color:var(--SALON)">● Tea Room</span><strong>2</strong><span style="color:var(--text3)">10%</span><span style="color:var(--text2)">€4.7M</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">📈 Occupancy Rate</div>
+  <div class="card" style="margin-bottom:18px">
+    <div class="card-hd">
+      <span class="card-title">Occupancy rate per establishment</span>
+      <span class="badge green">Market pressure indicator</span>
+    </div>
+    <div class="occ-list" id="occList"></div>
+  </div>
+
+  <div class="section-title">📋 Full Competitive Overview</div>
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-title">Complete comparison — 21 establishments</span>
+      <span class="badge">All data</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Restaurant</th><th>Segment</th><th>Market share</th><th>Est. revenue</th><th>Covers</th><th>Avg. spend</th><th>Occupancy</th><th>Services/day</th><th>Days/week</th><th>Target clientele</th>
+          </tr>
+        </thead>
+        <tbody id="mainTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ══ TAB 2 · MARKET & REVENUE ══ -->
+<div id="market" class="tab-panel">
+<div class="main">
+
+  <div class="section-title">💶 Estimated Market Shares</div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">Market share (% of total market €48.9M)</span>
+        <span class="badge gold">Ranking</span>
+      </div>
+      <canvas id="mktShareBar" style="max-height:400px"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">Estimated revenue per establishment</span>
+        <span class="badge green">In millions €</span>
+      </div>
+      <canvas id="caBar" style="max-height:400px"></canvas>
+    </div>
+  </div>
+
+  <div class="section-title">🎯 Market Concentration</div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-hd"><span class="card-title">Top 5 vs rest of market</span></div>
+      <canvas id="top5Chart" style="max-height:260px"></canvas>
+      <p style="font-size:11px;color:var(--text3);margin-top:10px">The top 5 players capture <strong style="color:var(--gold-l)">50.4%</strong> of total revenue. The market is moderately concentrated, with a strong dominance of L'Entrecôte.</p>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="card-title">Revenue by segment</span></div>
+      <canvas id="caGammeChart" style="max-height:260px"></canvas>
+      <p style="font-size:11px;color:var(--text3);margin-top:10px">Despite fewer venues, Brasseries generate <strong style="color:var(--BRASSERIE)">50.5%</strong> of total revenue, driven by L'Entrecôte and Le Noailles.</p>
+    </div>
+  </div>
+
+  <div class="section-title">📊 Average Spend vs Market Share</div>
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-title">Positioning matrix: average spend / market share — bubble size = number of covers</span>
+      <span class="badge">Strategic positioning</span>
+    </div>
+    <canvas id="bubbleChart" style="max-height:380px"></canvas>
+  </div>
+
+</div>
+</div>
+
+<!-- ══ TAB 3 · SUPPLY & CAPACITY ══ -->
+<div id="supply" class="tab-panel">
+<div class="main">
+
+  <div class="section-title">🍽 Capacity &amp; Pricing</div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">Average spend per restaurant (excl. wine)</span>
+        <span class="badge gold">Highest to lowest</span>
+      </div>
+      <canvas id="panierBar" style="max-height:380px"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">Number of covers per restaurant</span>
+        <span class="badge">Seating capacity</span>
+      </div>
+      <canvas id="couvertsBar" style="max-height:380px"></canvas>
+    </div>
+  </div>
+
+  <div class="section-title">⏱ Opening Hours &amp; Weekly Presence</div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-hd"><span class="card-title">Days open per week</span></div>
+      <canvas id="joursBar" style="max-height:280px"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="card-title">Service segments offered</span></div>
+      <canvas id="segmentsChart" style="max-height:280px"></canvas>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ══ TAB 4 · CUSTOMER PROFILES ══ -->
+<div id="customers" class="tab-panel">
+<div class="main">
+
+  <div class="section-title">👥 Customer Profile by Segment</div>
+  <div class="g3">
+    <div class="card">
+      <div class="card-hd"><span class="card-title">Table composition</span></div>
+      <canvas id="tablesChart" style="max-height:260px"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="card-title">Geographic origin</span></div>
+      <canvas id="geoChart" style="max-height:260px"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="card-title">Average customer age</span></div>
+      <canvas id="ageChart" style="max-height:260px"></canvas>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">% International clientele per restaurant</span>
+        <span class="badge gold">Untapped potential</span>
+      </div>
+      <canvas id="interChart" style="max-height:300px"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="card-title">Gender split by segment</span></div>
+      <canvas id="genreChart" style="max-height:300px"></canvas>
+    </div>
+  </div>
+
+  <div class="section-title">🔍 Key Observations</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:18px">
+
+    <div style="background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--GASTRO);border-radius:12px;padding:16px">
+      <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">🌍 International audience</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:var(--GASTRO);margin-bottom:4px">25% max</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.5">Only Le Pressoir d'Argent captures a significant international audience (45%). The vast majority of venues are heavily reliant on local and Parisian clientele, leaving the international segment largely untapped across the market.</div>
+    </div>
+
+    <div style="background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--BISTRO);border-radius:12px;padding:16px">
+      <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">👫 Couples dominate fine dining</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:var(--BISTRO);margin-bottom:4px">50–75%</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.5">Couples represent 50–75% of covers in the fine dining segment, reflecting a strong demand for intimate, experiential dining. Business tables are proportionally more present in bistronomic and high-end brasserie venues.</div>
+    </div>
+
+    <div style="background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--BRASSERIE);border-radius:12px;padding:16px">
+      <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">🎂 Younger audiences in Brasseries</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:var(--BRASSERIE);margin-bottom:4px">32–38 yrs</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.5">Tea rooms and high-volume brasseries attract a noticeably younger clientele (avg. 32–38 years), while fine dining skews toward 45–52 year olds. This age gap defines distinct loyalty and acquisition strategies across segments.</div>
+    </div>
+
+  </div>
+
+</div>
+</div>
+
+<footer>Bordeaux · Competitive Landscape · Restaurant Market Analysis · Field data collected 2024–2025 · Strictly confidential document</footer>
+
+<script>
+// ═══════════════════════════════
+// DATA
+// ═══════════════════════════════
+const R = [
+  {name:"Le Pressoir d'Argent", g:"Fine Dining", gc:"gastro", lat:44.84275,lng:-0.57490, couverts:50, panier:305, mktPct:6.49, ca:3172000, taux:80, services:1, jours:5, interPct:25, coupleP:75, amisP:15, bizP:10, ageM:45, hommes:50, bordo:40, paris:35, inter:25, noto:"⭐⭐ Michelin · International"},
+  {name:"Amicis", g:"Fine Dining", gc:"gastro", lat:44.84419,lng:-0.57698, couverts:35, panier:115, mktPct:3.42, ca:1674000, taux:95, services:2, jours:5, interPct:10, coupleP:50, amisP:30, bizP:20, ageM:40, hommes:50, bordo:65, paris:25, inter:10, noto:"⭐ Michelin · Local"},
+  {name:"L'Observatoire", g:"Fine Dining", gc:"gastro", lat:44.84209,lng:-0.57044, couverts:35, panier:213, mktPct:4.44, ca:2170000, taux:80, services:2, jours:5, interPct:20, coupleP:50, amisP:15, bizP:35, ageM:52, hommes:55, bordo:40, paris:40, inter:20, noto:"⭐⭐ Michelin · International"},
+  {name:"Passage Secret", g:"Fine Dining", gc:"gastro", lat:44.84230,lng:-0.57635, couverts:20, panier:77, mktPct:0.59, ca:288000, taux:80, services:3, jours:5, interPct:10, coupleP:50, amisP:30, bizP:20, ageM:40, hommes:50, bordo:65, paris:25, inter:10, noto:"Local reputation"},
+  {name:"Le Chapon Fin", g:"Fine Dining", gc:"gastro", lat:44.84284,lng:-0.57813, couverts:60, panier:72, mktPct:5.15, ca:2519000, taux:95, services:2, jours:5, interPct:20, coupleP:50, amisP:15, bizP:35, ageM:52, hommes:55, bordo:40, paris:40, inter:20, noto:"Historic prestige"},
+  {name:"Maison Quanjude", g:"Fine Dining", gc:"gastro", lat:44.84420,lng:-0.57704, couverts:50, panier:88, mktPct:3.25, ca:1591000, taux:80, services:2, jours:5, interPct:15, coupleP:30, amisP:50, bizP:20, ageM:32, hommes:30, bordo:75, paris:10, inter:15, noto:"Niche, engaged community"},
+  {name:"Le Comptoir de Sèze", g:"Bistronomic", gc:"bistro", lat:44.84469,lng:-0.57629, couverts:60, panier:35, mktPct:1.34, ca:655000, taux:50, services:5, jours:6, interPct:20, coupleP:50, amisP:15, bizP:35, ageM:52, hommes:55, bordo:40, paris:40, inter:20, noto:"Luxury, Premium"},
+  {name:"Le Quatrième Mur", g:"Bistronomic", gc:"bistro", lat:44.84267,lng:-0.57415, couverts:90, panier:56, mktPct:12.42, ca:6074000, taux:100, services:4, jours:5, interPct:20, coupleP:50, amisP:15, bizP:35, ageM:52, hommes:55, bordo:40, paris:40, inter:20, noto:"Celebrity chef"},
+  {name:"Oui Madame", g:"Bistronomic", gc:"bistro", lat:44.84402,lng:-0.57524, couverts:130, panier:45, mktPct:4.48, ca:2190000, taux:85, services:4, jours:6, interPct:10, coupleP:50, amisP:30, bizP:20, ageM:40, hommes:50, bordo:65, paris:25, inter:10, noto:"Strong local reputation"},
+  {name:"Epicentre", g:"Bistronomic", gc:"bistro", lat:44.84158,lng:-0.57380, couverts:20, panier:44, mktPct:0.83, ca:406000, taux:60, services:5, jours:4, interPct:10, coupleP:50, amisP:30, bizP:20, ageM:40, hommes:50, bordo:65, paris:25, inter:10, noto:"Local reputation"},
+  {name:"Le Bordeaux", g:"Brasserie", gc:"brasserie", lat:44.84260,lng:-0.57479, couverts:60, panier:70, mktPct:5.00, ca:2446000, taux:100, services:8, jours:7, interPct:10, coupleP:50, amisP:30, bizP:20, ageM:40, hommes:50, bordo:65, paris:25, inter:10, noto:"Local reputation"},
+  {name:"Le Noailles ⚠️", g:"Brasserie", gc:"brasserie", lat:44.84323,lng:-0.57554, couverts:100, panier:70, mktPct:9.90, ca:4841000, taux:100, services:7, jours:7, interPct:20, coupleP:25, amisP:35, bizP:0, ageM:38, hommes:50, bordo:50, paris:30, inter:20, noto:"Bordeaux institution"},
+  {name:"Comptoire Cuisine", g:"Brasserie", gc:"brasserie", lat:44.84241,lng:-0.57483, couverts:100, panier:41, mktPct:4.88, ca:2387000, taux:95, services:5, jours:7, interPct:10, coupleP:50, amisP:30, bizP:20, ageM:40, hommes:50, bordo:65, paris:25, inter:10, noto:"Local reputation"},
+  {name:"Le 1925", g:"Brasserie", gc:"brasserie", lat:44.84460,lng:-0.57541, couverts:60, panier:42, mktPct:3.00, ca:1467000, taux:95, services:5, jours:7, interPct:10, coupleP:50, amisP:30, bizP:20, ageM:40, hommes:50, bordo:65, paris:25, inter:10, noto:"Local reputation"},
+  {name:"La Belle Époque", g:"Brasserie", gc:"brasserie", lat:44.84405,lng:-0.57088, couverts:80, panier:25, mktPct:2.23, ca:1092000, taux:90, services:15, jours:7, interPct:10, coupleP:50, amisP:30, bizP:20, ageM:40, hommes:50, bordo:65, paris:25, inter:10, noto:"Local reputation"},
+  {name:"La Villa Tourny", g:"Brasserie", gc:"brasserie", lat:44.84349,lng:-0.57594, couverts:80, panier:31, mktPct:2.37, ca:1160000, taux:90, services:17, jours:6, interPct:10, coupleP:50, amisP:30, bizP:20, ageM:40, hommes:50, bordo:65, paris:25, inter:10, noto:"Local reputation"},
+  {name:"L'Entrecôte", g:"Brasserie", gc:"brasserie", lat:44.84332,lng:-0.57427, couverts:180, panier:31, mktPct:16.75, ca:8190000, taux:100, services:5, jours:7, interPct:20, coupleP:25, amisP:35, bizP:0, ageM:38, hommes:50, bordo:50, paris:30, inter:20, noto:"Iconic chain"},
+  {name:"QuatrèS Café", g:"Brasserie", gc:"brasserie", lat:44.84332,lng:-0.57430, couverts:60, panier:23, mktPct:1.65, ca:808000, taux:95, services:15, jours:7, interPct:10, coupleP:50, amisP:30, bizP:20, ageM:40, hommes:50, bordo:65, paris:25, inter:10, noto:"Local reputation"},
+  {name:"Le Ballion", g:"Brasserie", gc:"brasserie", lat:44.84340,lng:-0.57653, couverts:30, panier:42, mktPct:2.25, ca:1100736, taux:70, services:6, jours:4, interPct:10, coupleP:50, amisP:30, bizP:20, ageM:40, hommes:50, bordo:65, paris:25, inter:10, noto:"Local reputation"},
+  {name:"Any Teas", g:"Tea Room", gc:"salon", lat:44.84244,lng:-0.57629, couverts:60, panier:20, mktPct:5.17, ca:2527200, taux:90, services:9, jours:5, interPct:15, coupleP:50, amisP:30, bizP:20, ageM:32, hommes:30, bordo:75, paris:10, inter:15, noto:"Niche, community"},
+  {name:"Le Boudoir de Léa", g:"Tea Room", gc:"salon", lat:44.84221,lng:-0.57525, couverts:35, panier:18, mktPct:4.38, ca:2144142, taux:85, services:11, jours:7, interPct:15, coupleP:50, amisP:30, bizP:20, ageM:32, hommes:30, bordo:75, paris:10, inter:15, noto:"Niche, community"},
+];
+
+const COLS={gastro:'#e8a050',bistro:'#5f9cf5',brasserie:'#3ecfa4',salon:'#b07fe8'};
+const TOTAL_CA=48902078;
+function gcColor(gc){return COLS[gc]||'#888'}
+
+// MAP
+const map=L.map('map').setView([44.8435,-0.5755],15);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:19}).addTo(map);
+function mkIcon(c,sz=13){
+  return L.divIcon({className:'',html:`<div style="width:${sz}px;height:${sz}px;background:${c};border-radius:50%;border:2px solid rgba(255,255,255,.75);box-shadow:0 2px 8px rgba(0,0,0,.6)"></div>`,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
+}
+R.forEach(r=>{
+  const c=gcColor(r.gc);
+  const m=L.marker([r.lat,r.lng],{icon:mkIcon(c)}).addTo(map);
+  m.bindPopup(`
+    <div class="pop-t">${r.name}</div>
+    <div class="pop-r"><span class="gp gp-${r.gc}">${r.g}</span></div>
+    <div class="pop-r">💺 <strong>${r.couverts}</strong> covers &nbsp;|&nbsp; 💶 <strong>€${r.panier}</strong> avg. spend</div>
+    <div class="pop-r">📈 Occupancy: <strong>${r.taux}%</strong></div>
+    <div class="pop-r">⭐ ${r.noto}</div>
+    <div class="pop-mkt" style="color:${c}">${r.mktPct}% market share · €${(r.ca/1000000).toFixed(2)}M revenue</div>
+  `);
+});
+
+// DONUT
+new Chart(document.getElementById('donutGamme'),{
+  type:'doughnut',
+  data:{labels:['Fine Dining','Bistronomic','Brasserie','Tea Room'],datasets:[{data:[6,4,9,2],backgroundColor:[COLS.gastro+'cc',COLS.bistro+'cc',COLS.brasserie+'cc',COLS.salon+'cc'],borderWidth:0,hoverOffset:8}]},
+  options:{plugins:{legend:{display:false}},cutout:'68%'}
+});
+
+// OCCUPANCY
+const occSorted=[...R].sort((a,b)=>b.taux-a.taux);
+const occList=document.getElementById('occList');
+occSorted.forEach(r=>{
+  const col=r.taux===100?'#e85465':r.taux>=90?'#3ecfa4':r.taux>=70?'#d4b97a':'#5f9cf5';
+  occList.innerHTML+=`<div class="occ-row"><span class="occ-name">${r.name}</span><div class="occ-track"><div class="occ-fill" style="width:${r.taux}%;background:${col}"></div></div><span class="occ-val" style="color:${col}">${r.taux}%</span><span class="gp gp-${r.gc}" style="font-size:9px">${r.g}</span></div>`;
+});
+
+// MAIN TABLE
+const tbody=document.getElementById('mainTbody');
+R.forEach(r=>{
+  const tr=document.createElement('tr');
+  const bc=gcColor(r.gc);
+  const caFmt=r.ca>=1e6?`€${(r.ca/1e6).toFixed(2)}M`:`€${Math.round(r.ca/1000)}k`;
+  const barW=Math.round((r.panier/305)*100);
+  tr.innerHTML=`
+    <td style="font-weight:500">${r.name}</td>
+    <td><span class="gp gp-${r.gc}">${r.g}</span></td>
+    <td><span style="font-weight:700;color:${bc}">${r.mktPct}%</span></td>
+    <td style="font-weight:600;color:${bc}">${caFmt}</td>
+    <td style="text-align:center">${r.couverts}</td>
+    <td><div class="ibar-wrap"><span style="font-weight:600;color:${bc};min-width:44px">€${r.panier}</span><div class="ibar-bg"><div class="ibar-fill" style="width:${barW}%;background:${bc}"></div></div></div></td>
+    <td style="font-weight:600;color:${r.taux===100?'var(--RED)':r.taux>=90?'var(--GREEN)':'var(--gold-l)'}">${r.taux}%</td>
+    <td style="text-align:center;color:var(--text2)">${r.services}</td>
+    <td style="text-align:center;color:var(--text2)">${r.jours}</td>
+    <td style="font-size:10px;color:var(--text2)">${r.noto}</td>
+  `;
+  tbody.appendChild(tr);
+});
+
+// MARKET SHARE BAR
+const mktSort=[...R].sort((a,b)=>b.mktPct-a.mktPct);
+new Chart(document.getElementById('mktShareBar'),{
+  type:'bar',
+  data:{labels:mktSort.map(r=>r.name.length>17?r.name.slice(0,17)+'…':r.name),datasets:[{label:'Market share (%)',data:mktSort.map(r=>r.mktPct),backgroundColor:mktSort.map(r=>gcColor(r.gc)+'bb'),borderColor:mktSort.map(r=>gcColor(r.gc)),borderWidth:1,borderRadius:4}]},
+  options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.raw}% — €${(ctx.raw*TOTAL_CA/100/1e6).toFixed(2)}M`}}},scales:{x:{grid:{color:'rgba(39,45,66,.5)'},ticks:{color:'#606880',callback:v=>v+'%'}},y:{grid:{display:false},ticks:{color:'#9aa0b8',font:{size:10}}}}}
+});
+
+// CA BAR
+const caSort=[...R].sort((a,b)=>b.ca-a.ca);
+new Chart(document.getElementById('caBar'),{
+  type:'bar',
+  data:{labels:caSort.map(r=>r.name.length>17?r.name.slice(0,17)+'…':r.name),datasets:[{label:'Revenue (€M)',data:caSort.map(r=>+(r.ca/1e6).toFixed(2)),backgroundColor:caSort.map(r=>gcColor(r.gc)+'99'),borderColor:caSort.map(r=>gcColor(r.gc)),borderWidth:1,borderRadius:4}]},
+  options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` €${ctx.raw}M`}}},scales:{x:{grid:{color:'rgba(39,45,66,.5)'},ticks:{color:'#606880',callback:v=>'€'+v+'M'}},y:{grid:{display:false},ticks:{color:'#9aa0b8',font:{size:10}}}}}
+});
+
+// TOP 5
+const top5=mktSort.slice(0,5);
+const restPct=+(100-top5.reduce((s,r)=>s+r.mktPct,0)).toFixed(1);
+new Chart(document.getElementById('top5Chart'),{
+  type:'doughnut',
+  data:{labels:[...top5.map(r=>r.name.split(' ').slice(0,2).join(' ')),`Other 16 (${restPct}%)`],datasets:[{data:[...top5.map(r=>r.mktPct),restPct],backgroundColor:[...top5.map(r=>gcColor(r.gc)+'cc'),'rgba(100,100,120,.4)'],borderWidth:0,hoverOffset:6}]},
+  options:{plugins:{legend:{labels:{color:'#9aa0b8',font:{size:10}},position:'bottom'}},cutout:'55%'}
+});
+
+// CA by segment
+const gasCA=R.filter(r=>r.gc==='gastro').reduce((s,r)=>s+r.ca,0);
+const bisCA=R.filter(r=>r.gc==='bistro').reduce((s,r)=>s+r.ca,0);
+const braCA=R.filter(r=>r.gc==='brasserie').reduce((s,r)=>s+r.ca,0);
+const salCA=R.filter(r=>r.gc==='salon').reduce((s,r)=>s+r.ca,0);
+new Chart(document.getElementById('caGammeChart'),{
+  type:'bar',
+  data:{labels:['Fine Dining','Bistronomic','Brasserie','Tea Room'],datasets:[{label:'Revenue (€M)',data:[gasCA,bisCA,braCA,salCA].map(v=>+(v/1e6).toFixed(1)),backgroundColor:[COLS.gastro+'bb',COLS.bistro+'bb',COLS.brasserie+'bb',COLS.salon+'bb'],borderColor:[COLS.gastro,COLS.bistro,COLS.brasserie,COLS.salon],borderWidth:1,borderRadius:6}]},
+  options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` €${ctx.raw}M`}}},scales:{x:{grid:{display:false},ticks:{color:'#9aa0b8'}},y:{grid:{color:'rgba(39,45,66,.5)'},ticks:{color:'#606880',callback:v=>'€'+v+'M'}}}}
+});
+
+// BUBBLE
+const bDS=gc=>R.filter(r=>r.gc===gc).map(r=>({x:r.panier,y:r.mktPct,r:Math.sqrt(r.couverts)*1.6,label:r.name}));
+new Chart(document.getElementById('bubbleChart'),{
+  type:'bubble',
+  data:{datasets:[
+    {label:'Fine Dining',data:bDS('gastro'),backgroundColor:COLS.gastro+'88',borderColor:COLS.gastro,borderWidth:1.5},
+    {label:'Bistronomic',data:bDS('bistro'),backgroundColor:COLS.bistro+'88',borderColor:COLS.bistro,borderWidth:1.5},
+    {label:'Brasserie',data:bDS('brasserie'),backgroundColor:COLS.brasserie+'66',borderColor:COLS.brasserie,borderWidth:1},
+    {label:'Tea Room',data:bDS('salon'),backgroundColor:COLS.salon+'88',borderColor:COLS.salon,borderWidth:1}
+  ]},
+  options:{plugins:{legend:{labels:{color:'#9aa0b8',font:{size:11}},position:'top'},tooltip:{callbacks:{label:ctx=>{const d=ctx.raw;return ` ${ctx.dataset.data[ctx.dataIndex].label||ctx.dataset.label} — €${d.x} avg. spend / ${d.y}% market share`}}}},scales:{x:{grid:{color:'rgba(39,45,66,.5)'},ticks:{color:'#606880'},title:{display:true,text:'Average spend (€)',color:'#606880'}},y:{grid:{color:'rgba(39,45,66,.5)'},ticks:{color:'#606880',callback:v=>v+'%'},title:{display:true,text:'Market share (%)',color:'#606880'}}}}
+});
+
+// PANIER BAR
+const pSort=[...R].sort((a,b)=>b.panier-a.panier);
+new Chart(document.getElementById('panierBar'),{
+  type:'bar',
+  data:{labels:pSort.map(r=>r.name.length>16?r.name.slice(0,16)+'…':r.name),datasets:[{label:'Avg. spend (€)',data:pSort.map(r=>r.panier),backgroundColor:pSort.map(r=>gcColor(r.gc)+'bb'),borderColor:pSort.map(r=>gcColor(r.gc)),borderWidth:1,borderRadius:4}]},
+  options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(39,45,66,.5)'},ticks:{color:'#606880',callback:v=>'€'+v}},y:{grid:{display:false},ticks:{color:'#9aa0b8',font:{size:10}}}}}
+});
+
+// COUVERTS BAR
+const cSort=[...R].sort((a,b)=>b.couverts-a.couverts);
+new Chart(document.getElementById('couvertsBar'),{
+  type:'bar',
+  data:{labels:cSort.map(r=>r.name.length>16?r.name.slice(0,16)+'…':r.name),datasets:[{label:'Covers',data:cSort.map(r=>r.couverts),backgroundColor:cSort.map(r=>gcColor(r.gc)+'99'),borderColor:cSort.map(r=>gcColor(r.gc)),borderWidth:1,borderRadius:4}]},
+  options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(39,45,66,.5)'},ticks:{color:'#606880'}},y:{grid:{display:false},ticks:{color:'#9aa0b8',font:{size:10}}}}}
+});
+
+// JOURS
+new Chart(document.getElementById('joursBar'),{
+  type:'bar',
+  data:{labels:R.map(r=>r.name.length>12?r.name.slice(0,12)+'…':r.name),datasets:[{label:'Days/week',data:R.map(r=>r.jours),backgroundColor:R.map(r=>gcColor(r.gc)+'bb'),borderColor:R.map(r=>gcColor(r.gc)),borderWidth:1,borderRadius:3}]},
+  options:{plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#606880',font:{size:9},maxRotation:45}},y:{min:0,max:7,grid:{color:'rgba(39,45,66,.5)'},ticks:{color:'#606880',stepSize:1}}}}
+});
+
+// SEGMENTS
+const segCounts={'Dinner only':1,'Lunch + Dinner':10,'Breakfast + Lunch + Dinner':7,'Breakfast + Snacking':3};
+new Chart(document.getElementById('segmentsChart'),{
+  type:'doughnut',
+  data:{labels:Object.keys(segCounts),datasets:[{data:Object.values(segCounts),backgroundColor:[COLS.gastro+'cc',COLS.bistro+'cc',COLS.brasserie+'cc',COLS.salon+'cc'],borderWidth:0,hoverOffset:6}]},
+  options:{plugins:{legend:{labels:{color:'#9aa0b8',font:{size:11}},position:'bottom'}},cutout:'55%'}
+});
+
+// TABLES
+const gNames=['Fine Dining','Bistronomic','Brasserie','Tea Room'];
+const gcs=['gastro','bistro','brasserie','salon'];
+const avg=(gc,key)=>{const g=R.filter(r=>r.gc===gc);return Math.round(g.reduce((s,r)=>s+r[key],0)/g.length)};
+new Chart(document.getElementById('tablesChart'),{
+  type:'bar',
+  data:{labels:gNames,datasets:[
+    {label:'Couples %',data:gcs.map(gc=>avg(gc,'coupleP')),backgroundColor:COLS.gastro+'bb',borderRadius:3},
+    {label:'Friends %',data:gcs.map(gc=>avg(gc,'amisP')),backgroundColor:COLS.bistro+'bb',borderRadius:3},
+    {label:'Business %',data:gcs.map(gc=>avg(gc,'bizP')),backgroundColor:COLS.brasserie+'bb',borderRadius:3}
+  ]},
+  options:{plugins:{legend:{labels:{color:'#9aa0b8',font:{size:10}},position:'bottom'}},scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#9aa0b8',font:{size:10}}},y:{stacked:true,max:100,grid:{color:'rgba(39,45,66,.5)'},ticks:{color:'#606880',callback:v=>v+'%'}}}}
+});
+
+// GEO
+new Chart(document.getElementById('geoChart'),{
+  type:'bar',
+  data:{labels:gNames,datasets:[
+    {label:'Bordeaux / Region',data:gcs.map(gc=>avg(gc,'bordo')),backgroundColor:COLS.brasserie+'bb',borderRadius:3},
+    {label:'Paris',data:gcs.map(gc=>avg(gc,'paris')),backgroundColor:COLS.bistro+'bb',borderRadius:3},
+    {label:'International',data:gcs.map(gc=>avg(gc,'inter')),backgroundColor:COLS.gastro+'bb',borderRadius:3}
+  ]},
+  options:{plugins:{legend:{labels:{color:'#9aa0b8',font:{size:10}},position:'bottom'}},scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#9aa0b8',font:{size:10}}},y:{stacked:true,max:100,grid:{color:'rgba(39,45,66,.5)'},ticks:{color:'#606880',callback:v=>v+'%'}}}}
+});
+
+// AGE
+new Chart(document.getElementById('ageChart'),{
+  type:'bar',
+  data:{labels:gNames,datasets:[{label:'Average age',data:gcs.map(gc=>avg(gc,'ageM')),backgroundColor:gcs.map(gc=>gcColor(gc)+'bb'),borderColor:gcs.map(gc=>gcColor(gc)),borderWidth:1,borderRadius:6}]},
+  options:{plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#9aa0b8'}},y:{min:25,max:60,grid:{color:'rgba(39,45,66,.5)'},ticks:{color:'#606880',callback:v=>v+' yrs'}}}}
+});
+
+// INTERNATIONAL %
+const intSort=[...R].sort((a,b)=>b.interPct-a.interPct);
+new Chart(document.getElementById('interChart'),{
+  type:'bar',
+  data:{labels:intSort.map(r=>r.name.length>16?r.name.slice(0,16)+'…':r.name),datasets:[{label:'% International',data:intSort.map(r=>r.interPct),backgroundColor:intSort.map(r=>gcColor(r.gc)+'99'),borderColor:intSort.map(r=>gcColor(r.gc)),borderWidth:1,borderRadius:4}]},
+  options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(39,45,66,.5)'},ticks:{color:'#606880',callback:v=>v+'%'}},y:{grid:{display:false},ticks:{color:'#9aa0b8',font:{size:10}}}}}
+});
+
+// GENDER
+new Chart(document.getElementById('genreChart'),{
+  type:'bar',
+  data:{labels:gNames,datasets:[
+    {label:'Women %',data:gcs.map(gc=>{const g=R.filter(r=>r.gc===gc);return Math.round(g.reduce((s,r)=>s+(100-r.hommes),0)/g.length)}),backgroundColor:COLS.salon+'bb',borderRadius:3},
+    {label:'Men %',data:gcs.map(gc=>avg(gc,'hommes')),backgroundColor:COLS.bistro+'bb',borderRadius:3}
+  ]},
+  options:{plugins:{legend:{labels:{color:'#9aa0b8',font:{size:11}},position:'bottom'}},scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#9aa0b8'}},y:{stacked:true,max:100,grid:{color:'rgba(39,45,66,.5)'},ticks:{color:'#606880',callback:v=>v+'%'}}}}
+});
+
+// TAB SWITCH
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// CHART DEFAULTS
+Chart.defaults.color='#9aa0b8';
+Chart.defaults.borderColor='rgba(39,45,66,.6)';
+Chart.defaults.plugins.tooltip.backgroundColor='#1f2436';
+Chart.defaults.plugins.tooltip.borderColor='rgba(39,45,66,.8)';
+Chart.defaults.plugins.tooltip.borderWidth=1;
+Chart.defaults.plugins.tooltip.padding=10;
+Chart.defaults.plugins.tooltip.titleFont={size:12,weight:'600'};
+</script>
+</body>
+</html>
